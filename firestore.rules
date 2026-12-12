@@ -1,0 +1,410 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedEmail(email) {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == email;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isVerifiedEmail('paulushsoren611@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isAssignedWorker(data) {
+      return isSignedIn() &&
+             data.workerEmail is string &&
+             data.workerEmail.size() > 0 &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == data.workerEmail;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['userId', 'name', 'email', 'phone', 'preferredArea', 'language', 'referralCode', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'name', 'email', 'phone', 'preferredArea', 'language', 'referralCode', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.email is string && data.email.size() <= 160 &&
+             data.phone is string && data.phone.size() <= 15 &&
+             data.preferredArea is string && data.preferredArea.size() <= 80 &&
+             data.language is string && data.language in ['en', 'te'] &&
+             data.referralCode is string && data.referralCode.size() >= 3 && data.referralCode.size() <= 32 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomerVehicle(data) {
+      return data.keys().hasAll(['label', 'vehicleType', 'registrationNumber', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['label', 'vehicleType', 'registrationNumber', 'createdAt', 'updatedAt']) &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 60 &&
+             data.vehicleType is string && data.vehicleType in ['HATCHBACK', 'SEDAN', 'SUV', 'LUXURY', 'BIKE'] &&
+             data.registrationNumber is string && data.registrationNumber.size() >= 4 && data.registrationNumber.size() <= 20 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedAddress(data) {
+      return data.keys().hasAll(['label', 'area', 'fullAddress', 'landmark', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['label', 'area', 'fullAddress', 'landmark', 'createdAt', 'updatedAt']) &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 40 &&
+             data.area is string && data.area.size() >= 2 && data.area.size() <= 80 &&
+             data.fullAddress is string && data.fullAddress.size() >= 5 && data.fullAddress.size() <= 300 &&
+             data.landmark is string && data.landmark.size() <= 120 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['title', 'message', 'bookingCode', 'read', 'createdAt']) &&
+             data.keys().hasOnly(['title', 'message', 'bookingCode', 'read', 'createdAt']) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 300 &&
+             data.bookingCode is string && data.bookingCode.size() <= 40 &&
+             data.read is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWashService(data) {
+      return data.keys().hasAll(['name', 'nameTelugu', 'description', 'descriptionTelugu', 'priceInr', 'durationMins', 'category', 'imageKey', 'available', 'popular', 'city', 'sortOrder', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['name', 'nameTelugu', 'description', 'descriptionTelugu', 'priceInr', 'durationMins', 'category', 'imageKey', 'available', 'popular', 'city', 'sortOrder', 'createdAt', 'updatedAt']) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.nameTelugu is string && data.nameTelugu.size() <= 100 &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 300 &&
+             data.descriptionTelugu is string && data.descriptionTelugu.size() <= 300 &&
+             data.priceInr is int && data.priceInr >= 1 && data.priceInr <= 50000 &&
+             data.durationMins is int && data.durationMins >= 10 && data.durationMins <= 480 &&
+             data.category is string && data.category in ['CAR', 'BIKE', 'DETAILING'] &&
+             data.imageKey is string && data.imageKey in ['exterior', 'interior', 'complete', 'detailing', 'bike'] &&
+             data.available is bool &&
+             data.popular is bool &&
+             data.city is string && data.city == 'Vijayawada' &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidServiceArea(data) {
+      return data.keys().hasAll(['name', 'nameTelugu', 'pincode', 'active', 'city', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['name', 'nameTelugu', 'pincode', 'active', 'city', 'createdAt', 'updatedAt']) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.nameTelugu is string && data.nameTelugu.size() <= 100 &&
+             data.pincode is string && data.pincode.size() <= 10 &&
+             data.active is bool &&
+             data.city is string && data.city == 'Vijayawada' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPromoOffer(data) {
+      return data.keys().hasAll(['title', 'titleTelugu', 'subtitle', 'code', 'discountPercent', 'flatDiscountInr', 'minOrderInr', 'offerType', 'active', 'city', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['title', 'titleTelugu', 'subtitle', 'code', 'discountPercent', 'flatDiscountInr', 'minOrderInr', 'offerType', 'active', 'city', 'createdAt', 'updatedAt']) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+             data.titleTelugu is string && data.titleTelugu.size() <= 100 &&
+             data.subtitle is string && data.subtitle.size() <= 180 &&
+             data.code is string && data.code.size() >= 3 && data.code.size() <= 24 &&
+             data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 90 &&
+             data.flatDiscountInr is int && data.flatDiscountInr >= 0 && data.flatDiscountInr <= 5000 &&
+             data.minOrderInr is int && data.minOrderInr >= 0 && data.minOrderInr <= 50000 &&
+             data.offerType is string && data.offerType in ['FIRST_BOOKING', 'REFERRAL', 'FESTIVAL', 'GENERAL'] &&
+             data.active is bool &&
+             data.city is string && data.city == 'Vijayawada' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWashWorker(data) {
+      return data.keys().hasAll(['name', 'phone', 'email', 'areas', 'active', 'completedJobs', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['name', 'phone', 'email', 'workerUid', 'areas', 'active', 'completedJobs', 'createdAt', 'updatedAt']) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 15 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             (!('workerUid' in data) || (data.workerUid is string && data.workerUid.size() <= 128)) &&
+             data.areas is list && data.areas.size() <= 25 && (data.areas.size() == 0 || data.areas[0] is string) &&
+             data.active is bool &&
+             data.completedJobs is int && data.completedJobs >= 0 && data.completedJobs <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+               'bookingCode', 'userId', 'customerName', 'customerPhone', 'serviceId', 'serviceName',
+               'vehicleType', 'vehicleNumber', 'area', 'doorstepAddress', 'bookingDate', 'timeSlot',
+               'instructions', 'basePriceInr', 'discountInr', 'couponCode', 'totalPriceInr',
+               'paymentMethod', 'paymentStatus', 'paymentReference', 'status',
+               'workerId', 'workerName', 'workerPhone', 'workerEmail',
+               'rating', 'reviewText', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'bookingCode', 'userId', 'customerName', 'customerPhone', 'serviceId', 'serviceName',
+               'vehicleType', 'vehicleNumber', 'area', 'doorstepAddress', 'bookingDate', 'timeSlot',
+               'instructions', 'basePriceInr', 'discountInr', 'couponCode', 'totalPriceInr',
+               'paymentMethod', 'paymentStatus', 'paymentReference', 'status',
+               'workerId', 'workerName', 'workerPhone', 'workerEmail',
+               'rating', 'reviewText', 'createdAt', 'updatedAt'
+             ]) &&
+             data.bookingCode is string && data.bookingCode.size() >= 6 && data.bookingCode.size() <= 32 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+             data.customerPhone is string && data.customerPhone.size() >= 10 && data.customerPhone.size() <= 15 &&
+             data.serviceId is string && data.serviceId.size() >= 1 && data.serviceId.size() <= 128 &&
+             data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 80 &&
+             data.vehicleType is string && data.vehicleType in ['HATCHBACK', 'SEDAN', 'SUV', 'LUXURY', 'BIKE'] &&
+             data.vehicleNumber is string && data.vehicleNumber.size() >= 4 && data.vehicleNumber.size() <= 20 &&
+             data.area is string && data.area.size() >= 2 && data.area.size() <= 80 &&
+             data.doorstepAddress is string && data.doorstepAddress.size() >= 5 && data.doorstepAddress.size() <= 300 &&
+             data.bookingDate is string && data.bookingDate.size() >= 8 && data.bookingDate.size() <= 20 &&
+             data.timeSlot is string && data.timeSlot.size() >= 3 && data.timeSlot.size() <= 40 &&
+             data.instructions is string && data.instructions.size() <= 300 &&
+             data.basePriceInr is int && data.basePriceInr >= 1 && data.basePriceInr <= 50000 &&
+             data.discountInr is int && data.discountInr >= 0 && data.discountInr <= 50000 &&
+             data.couponCode is string && data.couponCode.size() <= 24 &&
+             data.totalPriceInr is int && data.totalPriceInr >= 0 && data.totalPriceInr <= 50000 &&
+             data.paymentMethod is string && data.paymentMethod in ['UPI_GPAY', 'UPI_PHONEPE', 'UPI_PAYTM', 'UPI_OTHER', 'CASH_ON_SERVICE'] &&
+             data.paymentStatus is string && data.paymentStatus in ['PENDING_VERIFICATION', 'PAY_ON_SERVICE', 'PAID', 'FAILED'] &&
+             data.paymentReference is string && data.paymentReference.size() <= 80 &&
+             data.status is string && data.status in ['BOOKING_CONFIRMED', 'WORKER_ASSIGNED', 'WORKER_ON_THE_WAY', 'WASHING_STARTED', 'WASHING_COMPLETED', 'CANCELLED'] &&
+             data.workerId is string && data.workerId.size() <= 128 &&
+             data.workerName is string && data.workerName.size() <= 80 &&
+             data.workerPhone is string && data.workerPhone.size() <= 15 &&
+             data.workerEmail is string && data.workerEmail.size() <= 160 &&
+             data.rating is int && data.rating >= 0 && data.rating <= 5 &&
+             data.reviewText is string && data.reviewText.size() <= 400 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorkerStatusStep(oldStatus, newStatus) {
+      return (oldStatus == 'BOOKING_CONFIRMED' && newStatus == 'WORKER_ASSIGNED') ||
+             (oldStatus == 'WORKER_ASSIGNED' && newStatus == 'WORKER_ON_THE_WAY') ||
+             (oldStatus == 'WORKER_ON_THE_WAY' && newStatus == 'WASHING_STARTED') ||
+             (oldStatus == 'WASHING_STARTED' && newStatus == 'WASHING_COMPLETED') ||
+             (oldStatus == newStatus);
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       (isOwner(userId) || isAdmin()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'preferredArea', 'language', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /vehicles/{vehicleId} {
+        allow get: if isOwner(userId) && isValidId(vehicleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(vehicleId) && isValidCustomerVehicle(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(vehicleId) &&
+                         isValidCustomerVehicle(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'vehicleType', 'registrationNumber', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(vehicleId);
+      }
+
+      match /addresses/{addressId} {
+        allow get: if isOwner(userId) && isValidId(addressId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(addressId) && isValidSavedAddress(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(addressId) &&
+                         isValidSavedAddress(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'area', 'fullAddress', 'landmark', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(addressId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+        allow create: if isSignedIn() &&
+                         isValidId(notificationId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         isValidNotification(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         isValidNotification(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+    }
+
+    match /services/{serviceId} {
+      allow get: if isSignedIn() && isValidId(serviceId);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.city == 'Vijayawada');
+      allow create: if isAdmin() && isValidId(serviceId) && isValidWashService(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(serviceId) &&
+                       isValidWashService(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'nameTelugu', 'description', 'descriptionTelugu',
+                         'priceInr', 'durationMins', 'category', 'imageKey',
+                         'available', 'popular', 'sortOrder', 'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    match /service_areas/{areaId} {
+      allow get: if isSignedIn() && isValidId(areaId);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.city == 'Vijayawada');
+      allow create: if isAdmin() && isValidId(areaId) && isValidServiceArea(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(areaId) &&
+                       isValidServiceArea(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nameTelugu', 'pincode', 'active', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(areaId);
+    }
+
+    match /offers/{offerId} {
+      allow get: if isSignedIn() && isValidId(offerId);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.city == 'Vijayawada');
+      allow create: if isAdmin() && isValidId(offerId) && isValidPromoOffer(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(offerId) &&
+                       isValidPromoOffer(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'titleTelugu', 'subtitle', 'code',
+                         'discountPercent', 'flatDiscountInr', 'minOrderInr',
+                         'offerType', 'active', 'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(offerId);
+    }
+
+    match /workers/{workerId} {
+      allow get: if isSignedIn() &&
+                    isValidId(workerId) &&
+                    (isAdmin() ||
+                     (request.auth.token.email_verified == true && existing().email == request.auth.token.email) ||
+                     ('workerUid' in existing() && existing().workerUid == request.auth.uid));
+      allow list: if isSignedIn() &&
+                     (isAdmin() ||
+                      (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email));
+      allow create: if isAdmin() && isValidId(workerId) && isValidWashWorker(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(workerId) &&
+                       isValidWashWorker(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'workerUid', 'areas', 'active', 'completedJobs', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(workerId);
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() &&
+                    isValidId(bookingId) &&
+                    (existing().userId == request.auth.uid || isAdmin() || isAssignedWorker(existing()));
+      allow list: if isSignedIn() &&
+                     (isAdmin() ||
+                      resource.data.userId == request.auth.uid ||
+                      (request.auth.token.email_verified == true && resource.data.workerEmail == request.auth.token.email));
+
+      allow create: if isSignedIn() &&
+                       isValidId(bookingId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'BOOKING_CONFIRMED' &&
+                       incoming().paymentStatus in ['PENDING_VERIFICATION', 'PAY_ON_SERVICE'] &&
+                       incoming().workerId == '' &&
+                       incoming().workerName == '' &&
+                       incoming().workerPhone == '' &&
+                       incoming().workerEmail == '' &&
+                       incoming().rating == 0 &&
+                       incoming().reviewText == '' &&
+                       isValidBooking(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(bookingId) &&
+                       isValidBooking(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().bookingCode == existing().bookingCode &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Tier 1: Admin override
+                         isAdmin() ||
+                         // Action 1: Customer cancellation (before washing starts)
+                         (existing().userId == request.auth.uid &&
+                          existing().status in ['BOOKING_CONFIRMED', 'WORKER_ASSIGNED'] &&
+                          incoming().status == 'CANCELLED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         // Action 2: Customer review after wash completion
+                         (existing().userId == request.auth.uid &&
+                          existing().status == 'WASHING_COMPLETED' &&
+                          existing().rating == 0 &&
+                          incoming().rating >= 1 && incoming().rating <= 5 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'reviewText', 'updatedAt'])) ||
+                         // Action 3: Customer records UPI payment reference (never self-marks PAID)
+                         (existing().userId == request.auth.uid &&
+                          !(existing().status in ['WASHING_COMPLETED', 'CANCELLED']) &&
+                          incoming().paymentStatus == 'PENDING_VERIFICATION' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['paymentReference', 'paymentStatus', 'updatedAt'])) ||
+                         // Action 4: Assigned Worker updates job status step-by-step (locked once terminal)
+                         (isAssignedWorker(existing()) &&
+                          !(existing().status in ['WASHING_COMPLETED', 'CANCELLED']) &&
+                          isValidWorkerStatusStep(existing().status, incoming().status) &&
+                          (incoming().paymentStatus == existing().paymentStatus ||
+                           (existing().paymentMethod == 'CASH_ON_SERVICE' && incoming().paymentStatus == 'PAID')) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']))
+                       );
+
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminUid);
+    }
+  }
+}

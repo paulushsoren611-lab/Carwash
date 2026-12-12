@@ -1,0 +1,231 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer profile for PMS Car Wash Vijayawada.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "name": { "type": "string", "description": "Full customer name." },
+        "email": { "type": "string", "description": "Google account email." },
+        "phone": { "type": "string", "description": "Customer 10-digit Indian mobile number." },
+        "preferredArea": { "type": "string", "description": "Preferred Vijayawada locality." },
+        "language": { "type": "string", "enum": ["en", "te"], "description": "Preferred UI language code." },
+        "referralCode": { "type": "string", "description": "Customer referral code." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "email", "phone", "preferredArea", "language", "referralCode", "createdAt", "updatedAt"]
+    },
+    "CustomerVehicle": {
+      "title": "CustomerVehicle",
+      "description": "Customer saved vehicle stored under users/{userId}/vehicles.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "description": "Friendly vehicle name such as Hyundai Creta." },
+        "vehicleType": { "type": "string", "enum": ["HATCHBACK", "SEDAN", "SUV", "LUXURY", "BIKE"] },
+        "registrationNumber": { "type": "string", "description": "Indian vehicle registration number." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["label", "vehicleType", "registrationNumber", "createdAt", "updatedAt"]
+    },
+    "SavedAddress": {
+      "title": "SavedAddress",
+      "description": "Customer saved Vijayawada doorstep address under users/{userId}/addresses.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "description": "Address label such as Home or Office." },
+        "area": { "type": "string", "description": "Configured Vijayawada service locality." },
+        "fullAddress": { "type": "string", "description": "Doorstep street and house/flat address." },
+        "landmark": { "type": "string", "description": "Nearby landmark." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["label", "area", "fullAddress", "landmark", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app booking confirmation and status notification under users/{userId}/notifications.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "bookingCode": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "message", "bookingCode", "read", "createdAt"]
+    },
+    "WashService": {
+      "title": "WashService",
+      "description": "Car or bike wash service offering in Vijayawada managed by Admin.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "nameTelugu": { "type": "string" },
+        "description": { "type": "string" },
+        "descriptionTelugu": { "type": "string" },
+        "priceInr": { "type": "integer" },
+        "durationMins": { "type": "integer" },
+        "category": { "type": "string", "enum": ["CAR", "BIKE", "DETAILING"] },
+        "imageKey": { "type": "string", "enum": ["exterior", "interior", "complete", "detailing", "bike"] },
+        "available": { "type": "boolean" },
+        "popular": { "type": "boolean" },
+        "city": { "type": "string", "enum": ["Vijayawada"] },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["name", "nameTelugu", "description", "descriptionTelugu", "priceInr", "durationMins", "category", "imageKey", "available", "popular", "city", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "ServiceArea": {
+      "title": "ServiceArea",
+      "description": "Configured Vijayawada locality where doorstep wash bookings are accepted.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "nameTelugu": { "type": "string" },
+        "pincode": { "type": "string" },
+        "active": { "type": "boolean" },
+        "city": { "type": "string", "enum": ["Vijayawada"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["name", "nameTelugu", "pincode", "active", "city", "createdAt", "updatedAt"]
+    },
+    "PromoOffer": {
+      "title": "PromoOffer",
+      "description": "Discount offer and coupon code managed by Admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "titleTelugu": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "code": { "type": "string" },
+        "discountPercent": { "type": "integer" },
+        "flatDiscountInr": { "type": "integer" },
+        "minOrderInr": { "type": "integer" },
+        "offerType": { "type": "string", "enum": ["FIRST_BOOKING", "REFERRAL", "FESTIVAL", "GENERAL"] },
+        "active": { "type": "boolean" },
+        "city": { "type": "string", "enum": ["Vijayawada"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "titleTelugu", "subtitle", "code", "discountPercent", "flatDiscountInr", "minOrderInr", "offerType", "active", "city", "createdAt", "updatedAt"]
+    },
+    "WashWorker": {
+      "title": "WashWorker",
+      "description": "Field car washing technician assigned to Vijayawada service areas.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "workerUid": { "type": "string" },
+        "areas": { "type": "array" },
+        "active": { "type": "boolean" },
+        "completedJobs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["name", "phone", "email", "areas", "active", "completedJobs", "createdAt", "updatedAt"]
+    },
+    "CarWashBooking": {
+      "title": "CarWashBooking",
+      "description": "Doorstep car or bike wash booking within Vijayawada.",
+      "type": "object",
+      "properties": {
+        "bookingCode": { "type": "string" },
+        "userId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "serviceName": { "type": "string" },
+        "vehicleType": { "type": "string", "enum": ["HATCHBACK", "SEDAN", "SUV", "LUXURY", "BIKE"] },
+        "vehicleNumber": { "type": "string" },
+        "area": { "type": "string" },
+        "doorstepAddress": { "type": "string" },
+        "bookingDate": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "instructions": { "type": "string" },
+        "basePriceInr": { "type": "integer" },
+        "discountInr": { "type": "integer" },
+        "couponCode": { "type": "string" },
+        "totalPriceInr": { "type": "integer" },
+        "paymentMethod": { "type": "string", "enum": ["UPI_GPAY", "UPI_PHONEPE", "UPI_PAYTM", "UPI_OTHER", "CASH_ON_SERVICE"] },
+        "paymentStatus": { "type": "string", "enum": ["PENDING_VERIFICATION", "PAY_ON_SERVICE", "PAID", "FAILED"] },
+        "paymentReference": { "type": "string" },
+        "status": { "type": "string", "enum": ["BOOKING_CONFIRMED", "WORKER_ASSIGNED", "WORKER_ON_THE_WAY", "WASHING_STARTED", "WASHING_COMPLETED", "CANCELLED"] },
+        "workerId": { "type": "string" },
+        "workerName": { "type": "string" },
+        "workerPhone": { "type": "string" },
+        "workerEmail": { "type": "string" },
+        "rating": { "type": "integer" },
+        "reviewText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "bookingCode", "userId", "customerName", "customerPhone", "serviceId", "serviceName",
+        "vehicleType", "vehicleNumber", "area", "doorstepAddress", "bookingDate", "timeSlot",
+        "instructions", "basePriceInr", "discountInr", "couponCode", "totalPriceInr",
+        "paymentMethod", "paymentStatus", "paymentReference", "status",
+        "workerId", "workerName", "workerPhone", "workerEmail",
+        "rating", "reviewText", "createdAt", "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role mapping document.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated customer profile documents."
+    },
+    "/users/{userId}/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/CustomerVehicle" },
+      "description": "Saved customer vehicles."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/SavedAddress" },
+      "description": "Saved customer Vijayawada doorstep addresses."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Customer in-app booking notifications."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/WashService" },
+      "description": "Car and bike wash services catalog for Vijayawada."
+    },
+    "/service_areas/{areaId}": {
+      "schema": { "$ref": "#/entities/ServiceArea" },
+      "description": "Configured Vijayawada service areas."
+    },
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/PromoOffer" },
+      "description": "Promotional banners and coupon codes."
+    },
+    "/workers/{workerId}": {
+      "schema": { "$ref": "#/entities/WashWorker" },
+      "description": "Field wash technicians managed by Admin."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/CarWashBooking" },
+      "description": "Doorstep car wash bookings within Vijayawada."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role documents."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "PMS Car Wash Vijayawada",
+  "description": "Doorstep car and bike washing app for Vijayawada with live booking tracking, UPI & Cash on Service payments, English and Telugu support, and Customer, Worker, and Admin dashboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
